@@ -82,9 +82,9 @@
         <tr class="calc"><td>Available troops per rally</td>
           <td id="per0"></td><td id="per1"></td><td id="per2"></td><td id="perT"></td></tr>
         <tr><td>Ratio</td>
-          <td><span class="pct"><input id="ratio0" type="number" min="0" step="any" value="10"><b>%</b></span></td>
+          <td><span class="pct"><input id="ratio0" type="number" min="0" step="any" value="5"><b>%</b></span></td>
           <td><span class="pct"><input id="ratio1" type="number" min="0" step="any" value="20"><b>%</b></span></td>
-          <td><span class="pct"><input id="ratio2" type="number" min="0" step="any" value="70"><b>%</b></span></td>
+          <td><span class="pct"><input id="ratio2" type="number" min="0" step="any" value="75"><b>%</b></span></td>
           <td id="ratioT"></td></tr>
         <tr class="single"><td>Min rally size</td><td></td><td></td><td></td>
           <td><input id="min" type="number" min="0" step="1" value="65000"></td></tr>
@@ -113,7 +113,7 @@
       <ul>
         <li>Most players only need the T10 row. Use "Show lower tiers" to also enter T9 to T1.</li>
         <li>Available troops per rally = available troops / number of rallies (rounded down). Lower tiers are added to the troops of the same type.</li>
-        <li>The ratios are percentages. They are normalized, so 10 / 20 / 70 works the same as 1 / 2 / 7.</li>
+        <li>The ratios are percentages. They are normalized, so 5 / 20 / 75 works the same as 1 / 4 / 15.</li>
         <li>First the biggest rally size that fits the ratio exactly (rounded to whole troops) and lies between min and max rally size is chosen. It is limited by the troop type that runs out first.</li>
         <li>If even the min rally size cannot be reached with that ratio, the rally gets exactly the min rally size: as many archers as possible, the rest is filled with infantry and cavalry in their relative ratio to each other.</li>
         <li>If there are not enough troops for the min rally size, everything that is available per rally is sent.</li>
