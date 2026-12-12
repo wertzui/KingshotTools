@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="favicon.ico">
 <title>Kingshot Tools</title>
 <style>
   body { margin:0; padding:32px 12px; background:#10162a; color:#eef2fa; font:16px/1.5 system-ui,Segoe UI,Roboto,sans-serif; }
@@ -13,9 +14,18 @@
   a { display:block; background:#1a2442; border:1px solid #2f4a8f; border-radius:12px; padding:14px 16px; color:#eef2fa; text-decoration:none; }
   a:hover { border-color:#f2b83a; }
   a span { display:block; color:#9aa9c9; font-size:14px; }
+  nav.menu { max-width:640px; margin:0 auto 20px; display:flex; flex-wrap:wrap; gap:8px; }
+  nav.menu a { display:block; background:#1a2442; border:1px solid #2f4a8f; border-radius:8px; padding:6px 12px; color:#eef2fa; text-decoration:none; font-size:14px; }
+  nav.menu a:hover { border-color:#f2b83a; }
+  nav.menu a[aria-current] { border-color:#f2b83a; color:#f2b83a; font-weight:600; }
 </style>
 </head>
 <body>
+<nav class="menu">
+  <a href="index.html" aria-current="page">🏠 Home</a>
+  <a href="halloween-calculator.html">🎃 Halloween Candy</a>
+  <a href="bear-trap-calculator.html">🐻 Bear Trap Rally</a>
+</nav>
 <main>
   <h1>Kingshot Tools</h1>
   <p>This repository hosts small, free tools for the game Kingshot. Each tool is a single HTML page that runs entirely in your browser.</p>

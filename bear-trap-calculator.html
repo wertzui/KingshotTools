@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="favicon.ico">
 <title>Bear Trap Rally Joiner Calculator</title>
 <style>
   :root { --bg:#0e191e; --card:#17262c; --line:#2f4950; --orange:#ffa726; --text:#f2ece3; --muted:#8fa9ae; --bad:#ff6a4d; --good:#a9d96b; }
@@ -39,6 +40,8 @@
   .actions { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-top:14px; }
   button.save { background:var(--orange); color:#1a1205; border:none; border-radius:8px; padding:8px 16px; font-weight:700; cursor:pointer; }
   button.save:hover { filter:brightness(1.1); }
+  button.clear { background:none; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:8px 16px; cursor:pointer; }
+  button.clear:hover { border-color:var(--bad); color:var(--bad); }
   #saved { color:var(--good); font-size:13px; }
   #info { color:var(--muted); font-size:13px; min-height:1.45em; margin:12px 0 0; }
   #info.warn { color:var(--bad); }
@@ -63,9 +66,18 @@
     tr.result > td { position:static; }
     button.copy { position:static; transform:none; }
   }
+  nav.menu { max-width:1000px; margin:0 auto 20px; display:flex; flex-wrap:wrap; gap:8px; }
+  nav.menu a { display:block; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:6px 12px; color:var(--text); text-decoration:none; font-size:14px; }
+  nav.menu a:hover { border-color:var(--orange); }
+  nav.menu a[aria-current] { border-color:var(--orange); color:var(--orange); font-weight:600; }
 </style>
 </head>
 <body>
+<nav class="menu">
+  <a href="index.html">🏠 Home</a>
+  <a href="halloween-calculator.html">🎃 Halloween Candy</a>
+  <a href="bear-trap-calculator.html" aria-current="page">🐻 Bear Trap Rally</a>
+</nav>
 <main>
   <h1>🐻 Bear Trap Rally Joiner Calculator</h1>
   <p class="sub">Calculates how many troops of each type to send when joining Bear Trap rallies.</p>
@@ -102,6 +114,7 @@
     </table>
     <div class="actions">
       <button class="save" id="save">💾 Save inputs</button>
+      <button class="clear" id="clear">🗑️ Clear</button>
       <span id="saved"></span>
     </div>
     <p id="info"></p>
@@ -118,6 +131,7 @@
         <li>If even the min rally size cannot be reached with that ratio, the rally gets exactly the min rally size: as many archers as possible, the rest is filled with infantry and cavalry in their relative ratio to each other.</li>
         <li>If there are not enough troops for the min rally size, everything that is available per rally is sent.</li>
         <li>For every troop type, the highest tiers are sent first. Only tiers that are actually needed are listed under "What to send".</li>
+        <li>"Clear" resets all inputs to their defaults and deletes the saved data.</li>
         <li>"Save inputs" stores all input values in this browser (local storage) and restores them on the next visit.</li>
       </ul>
     </details>
@@ -246,6 +260,22 @@ $('save').addEventListener('click', () => {
     saved.textContent = 'Saving is not possible in this browser.';
   }
   setTimeout(() => { saved.textContent = ''; }, 2500);
+});
+
+$('clear').addEventListener('click', () => {
+  document.querySelectorAll('input').forEach(el => { el.value = el.defaultValue; });
+  setExpanded(false);
+  const saved = $('saved');
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+    saved.style.color = '';
+    saved.textContent = 'Reset to defaults, saved data removed ✔';
+  } catch {
+    saved.style.color = 'var(--bad)';
+    saved.textContent = 'Reset to defaults, but saved data could not be removed.';
+  }
+  setTimeout(() => { saved.textContent = ''; }, 2500);
+  render();
 });
 
 // ---- render ----

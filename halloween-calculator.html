@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="favicon.ico">
 <title>Halloween Candy Reward Calculator</title>
 <style>
   :root { --bg:#14101c; --card:#1f1830; --line:#3a2d57; --orange:#ff8a1f; --text:#eee8f7; --muted:#a79bc2; --bad:#ff7b7b; --good:#7bffa8; }
@@ -29,9 +30,18 @@
   li { margin:3px 0; }
   .progress { height:6px; background:#120d1d; border-radius:4px; overflow:hidden; margin-top:10px; visibility:hidden; }
   .progress div { height:100%; width:0; background:var(--orange); }
+  nav.menu { max-width:860px; margin:0 auto 20px; display:flex; flex-wrap:wrap; gap:8px; }
+  nav.menu a { display:block; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:6px 12px; color:var(--text); text-decoration:none; font-size:14px; }
+  nav.menu a:hover { border-color:var(--orange); }
+  nav.menu a[aria-current] { border-color:var(--orange); color:var(--orange); font-weight:600; }
 </style>
 </head>
 <body>
+<nav class="menu">
+  <a href="index.html">🏠 Home</a>
+  <a href="halloween-calculator.html" aria-current="page">🎃 Halloween Candy</a>
+  <a href="bear-trap-calculator.html">🐻 Bear Trap Rally</a>
+</nav>
 <main>
   <h1>🎃 Halloween Candy Reward Calculator</h1>
   <p class="sub">Enter your Halloween Candies to see the expected rewards. One hit costs 20 candies.</p>
