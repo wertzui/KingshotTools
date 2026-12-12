@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bear Trap Rally Joiner Calculator</title>
+<style>
+  :root { --bg:#0e191e; --card:#17262c; --line:#2f4950; --orange:#ffa726; --text:#f2ece3; --muted:#8fa9ae; --bad:#ff6a4d; --good:#a9d96b; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:24px 12px; background:var(--bg); color:var(--text); font:15px/1.45 system-ui,Segoe UI,Roboto,sans-serif; }
+  main { max-width:1000px; margin:0 auto; }
+  h1 { color:var(--orange); margin:0 0 4px; }
+  .sub { color:var(--muted); margin:0 0 18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
+  table { width:100%; border-collapse:collapse; table-layout:fixed; }
+  th, td { padding:7px 10px; text-align:right; border-bottom:1px solid var(--line); }
+  th:first-child, td:first-child { text-align:left; width:26%; }
+  th:nth-child(n+2), td:nth-child(n+2) { width:18.5%; }
+  th { color:var(--muted); font-weight:600; font-size:13px; }
+  input { background:#0b1317; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:8px 10px; font-size:16px; width:100%; min-width:0; text-align:right; }
+  .pct { position:relative; display:block; }
+  .pct input { padding-right:28px; appearance:textfield; -moz-appearance:textfield; }
+  .pct input::-webkit-inner-spin-button, .pct input::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
+  .pct b { position:absolute; right:11px; top:50%; transform:translateY(-50%); color:var(--muted); font-weight:normal; pointer-events:none; }
+  ::placeholder { font-size:14px; }
+  input:focus { outline:2px solid var(--orange); }
+  /* room at the right of the troop columns for the copy button, so all numbers stay aligned */
+  tr > :nth-child(n+2):nth-child(-n+4) { padding-right:52px; }
+  tr.result > td { position:relative; }
+  button { font:inherit; }
+  button.copy { background:none; border:1px solid var(--line); border-radius:6px; color:var(--text); cursor:pointer; padding:1px 6px; font-size:13px; position:absolute; right:10px; top:50%; transform:translateY(-50%); }
+  button.copy:hover { border-color:var(--orange); }
+  tr.result td { font-weight:700; color:var(--orange); border-bottom:none; }
+  tr.calc td { color:var(--muted); }
+  tr.toggle td { padding:2px 10px; }
+  button.link { background:none; border:none; color:var(--orange); cursor:pointer; padding:4px 0; font-size:13px; }
+  button.link:hover { text-decoration:underline; }
+  .hidden { display:none !important; }
+  .actions { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-top:14px; }
+  button.save { background:var(--orange); color:#1a1205; border:none; border-radius:8px; padding:8px 16px; font-weight:700; cursor:pointer; }
+  button.save:hover { filter:brightness(1.1); }
+  #saved { color:var(--good); font-size:13px; }
+  #info { color:var(--muted); font-size:13px; min-height:1.45em; margin:12px 0 0; }
+  #info.warn { color:var(--bad); }
+  #info.ok { color:var(--good); }
+  details { color:var(--muted); font-size:13px; }
+  summary { cursor:pointer; color:var(--text); }
+  li { margin:3px 0; }
+  @media (max-width:1000px) {
+    body { padding:16px 8px; }
+    .card { padding:10px; }
+    table, tbody, tr { display:block; }
+    thead { display:none; }
+    tr { padding:8px 0; border-bottom:1px solid var(--line); }
+    tr.result { border-bottom:none; }
+    td { display:flex; align-items:center; gap:8px; padding:3px 4px; border:none; width:auto !important; }
+    td:first-child { display:block; font-weight:600; padding-bottom:4px; }
+    td:empty { display:none; }
+    td[data-label]::before { content:attr(data-label); color:var(--muted); font-weight:normal; margin-right:auto; }
+    td > input, td > .pct { width:60%; }
+    tr.single > td { justify-content:flex-end; }
+    tr > :nth-child(n+2):nth-child(-n+4) { padding-right:4px; }
+    tr.result > td { position:static; }
+    button.copy { position:static; transform:none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>🐻 Bear Trap Rally Joiner Calculator</h1>
+  <p class="sub">Calculates how many troops of each type to send when joining Bear Trap rallies.</p>
+
+  <div class="card">
+    <table>
+      <thead>
+        <tr><th></th><th>Inf</th><th>Cav</th><th>Arch</th><th>Total</th></tr>
+      </thead>
+      <tbody id="availBody"></tbody>
+      <tbody>
+        <tr class="single"><td>Number of rallies</td><td></td><td></td><td></td>
+          <td><input id="rallies" type="number" min="1" step="1" value="4"></td></tr>
+        <tr class="calc"><td>Available troops per rally</td>
+          <td id="per0"></td><td id="per1"></td><td id="per2"></td><td id="perT"></td></tr>
+        <tr><td>Ratio</td>
+          <td><span class="pct"><input id="ratio0" type="number" min="0" step="any" value="10"><b>%</b></span></td>
+          <td><span class="pct"><input id="ratio1" type="number" min="0" step="any" value="20"><b>%</b></span></td>
+          <td><span class="pct"><input id="ratio2" type="number" min="0" step="any" value="70"><b>%</b></span></td>
+          <td id="ratioT"></td></tr>
+        <tr class="single"><td>Min rally size</td><td></td><td></td><td></td>
+          <td><input id="min" type="number" min="0" step="1" value="65000"></td></tr>
+        <tr class="single"><td>Max rally size</td><td></td><td></td><td></td>
+          <td><input id="max" type="number" min="0" step="1" value="85000"></td></tr>
+      </tbody>
+      <tbody id="sendBody">
+        <tr class="result hidden" id="sendRowA"><td>What to send (per rally), all tiers</td>
+          <td id="sendA_0"></td><td id="sendA_1"></td><td id="sendA_2"></td><td id="sendA_T"></td></tr>
+        <tr class="calc"><td>Sent in all rallies</td>
+          <td id="total0"></td><td id="total1"></td><td id="total2"></td><td id="totalT"></td></tr>
+        <tr class="calc"><td>Left at home</td>
+          <td id="left0"></td><td id="left1"></td><td id="left2"></td><td id="leftT"></td></tr>
+      </tbody>
+    </table>
+    <div class="actions">
+      <button class="save" id="save">💾 Save inputs</button>
+      <span id="saved"></span>
+    </div>
+    <p id="info"></p>
+  </div>
+
+  <div class="card">
+    <details>
+      <summary>How is this calculated?</summary>
+      <ul>
+        <li>Most players only need the T10 row. Use "Show lower tiers" to also enter T9 to T1.</li>
+        <li>Available troops per rally = available troops / number of rallies (rounded down). Lower tiers are added to the troops of the same type.</li>
+        <li>The ratios are percentages. They are normalized, so 10 / 20 / 70 works the same as 1 / 2 / 7.</li>
+        <li>First the biggest rally size that fits the ratio exactly (rounded to whole troops) and lies between min and max rally size is chosen. It is limited by the troop type that runs out first.</li>
+        <li>If even the min rally size cannot be reached with that ratio, the rally gets exactly the min rally size: as many archers as possible, the rest is filled with infantry and cavalry in their relative ratio to each other.</li>
+        <li>If there are not enough troops for the min rally size, everything that is available per rally is sent.</li>
+        <li>For every troop type, the highest tiers are sent first. Only tiers that are actually needed are listed under "What to send".</li>
+        <li>"Save inputs" stores all input values in this browser (local storage) and restores them on the next visit.</li>
+      </ul>
+    </details>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const TYPES = [0, 1, 2];   // Inf, Cav, Arch
+const ARCH = 2;
+const TIERS = [10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
+const STORAGE_KEY = 'kingshot-bear-trap-calculator';
+const fmt = v => Math.round(v).toLocaleString();
+const num = id => Math.max(0, Number($(id).value) || 0);
+const sum = a => a.reduce((x, y) => x + y, 0);
+
+// Splits `size` by `weights` into whole numbers (largest remainder method), each capped at `caps`.
+// Returns null if a cap is exceeded.
+function split(size, weights, caps) {
+  const total = sum(weights);
+  const exact = weights.map(w => size * w / total);
+  const res = exact.map(Math.floor);
+  let rest = size - sum(res);
+  const order = TYPES.filter(i => weights[i] > 0).sort((a, b) => (exact[b] - res[b]) - (exact[a] - res[a]));
+  for (let k = 0; rest > 0; k++, rest--) res[order[k % order.length]]++;
+  return res.every((r, i) => r <= caps[i]) ? res : null;
+}
+
+function calculate(per, ratio, min, max) {
+  const hasRatio = ratio.some(r => r > 0);
+  const totalPer = sum(per);
+
+  // 1. Largest size that follows the ratio exactly and lies within [min, max].
+  if (hasRatio && min <= max) {
+    const ratioSum = sum(ratio);
+    let top = max;
+    for (const i of TYPES) if (ratio[i] > 0) top = Math.min(top, Math.floor(per[i] * ratioSum / ratio[i]));
+    for (let size = Math.floor(top); size >= Math.max(1, Math.ceil(min)); size--) {
+      const r = split(size, ratio, per);
+      if (r) return { send: r, mode: 'ratio' };
+    }
+  }
+
+  // 2. Fallback: exactly min size, as many archers as possible, infantry and cavalry by their ratio to each other.
+  const size = Math.floor(min);
+  if (totalPer < size) return { send: per.slice(), mode: 'short' };
+  const arch = Math.min(per[ARCH], size);
+  let inf = 0, cav = 0, rest = size - arch;
+  if (rest > 0) {
+    const w = ratio[0] + ratio[1] > 0 ? [ratio[0], ratio[1]] : [per[0], per[1]];
+    if (w[0] + w[1] === 0) { w[0] = 1; w[1] = 1; }
+    const [a, b] = split(rest, [w[0], w[1], 0], [Infinity, Infinity, 0]);
+    inf = a; cav = b;
+    // One type may lack troops: give the missing amount to the other one.
+    if (inf > per[0]) { cav += inf - per[0]; inf = per[0]; }
+    if (cav > per[1]) { inf += cav - per[1]; cav = per[1]; }
+  }
+  return { send: [inf, cav, arch], mode: 'fallback' };
+}
+
+// ---- build the tier rows ----
+const rowHtml = (cls, id, cells) => `<tr${cls ? ` class="${cls}"` : ''}${id ? ` id="${id}"` : ''}>${cells.map(c => `<td${c.id ? ` id="${c.id}"` : ''}>${c.html || ''}</td>`).join('')}</tr>`;
+
+const availRows = [];
+TIERS.forEach(t => {
+  const placeholder = t === 10 ? 'Please enter' : 'optional';
+  availRows.push(rowHtml(t === 10 ? '' : 'lower hidden', '', [
+    { html: `Available Troops (T${t})` },
+    ...TYPES.map(i => ({ html: `<input id="avail${t}_${i}" type="number" min="0" step="1" placeholder="${placeholder}">` })),
+    { id: `avail${t}_T` }
+  ]));
+  if (t === 10) availRows.push('<tr class="toggle"><td colspan="5"><button class="link" id="toggle"></button></td></tr>');
+});
+$('availBody').innerHTML = availRows.join('');
+
+TIERS.forEach(t => {
+  $('sendRowA').insertAdjacentHTML('beforebegin', rowHtml('result hidden', `sendRow${t}`, [
+    { html: '' },
+    ...TYPES.map(i => ({ html: `<span id="send${t}_${i}"></span> <button class="copy" data-t="${t}" data-i="${i}" title="Copy" aria-label="Copy">&#128203;</button>` })),
+    { id: `send${t}_T` }
+  ]));
+});
+
+// labels for the stacked mobile layout (rows with a single input need none)
+const HEADS = ['', 'Inf', 'Cav', 'Arch', 'Total'];
+document.querySelectorAll('tbody tr').forEach(tr => [...tr.cells].forEach((c, i) => {
+  if (i && tr.cells.length === 5 && !tr.classList.contains('single')) c.dataset.label = HEADS[i];
+}));
+
+// ---- lower tiers toggle ----
+let expanded = false;
+function setExpanded(value) {
+  expanded = value;
+  document.querySelectorAll('tr.lower').forEach(tr => tr.classList.toggle('hidden', !expanded));
+  $('toggle').textContent = expanded ? '▾ Hide lower tiers (T1–T9)' : '▸ Show lower tiers (T1–T9)';
+}
+$('toggle').addEventListener('click', () => setExpanded(!expanded));
+
+// ---- copy ----
+let lastSend = {};   // tier -> [inf, cav, arch]
+document.querySelectorAll('button.copy').forEach(btn => btn.addEventListener('click', async () => {
+  await navigator.clipboard.writeText(String(lastSend[btn.dataset.t][btn.dataset.i]));
+  btn.textContent = '✔';
+  setTimeout(() => { btn.innerHTML = '&#128203;'; }, 1000);
+}));
+
+// ---- save / restore ----
+function load() {
+  try {
+    const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    if (!data) return;
+    for (const [id, value] of Object.entries(data.inputs || {})) if ($(id)) $(id).value = value;
+    if (data.expanded) setExpanded(true);
+  } catch { /* ignore broken or unavailable storage */ }
+}
+$('save').addEventListener('click', () => {
+  const inputs = {};
+  document.querySelectorAll('input').forEach(el => { inputs[el.id] = el.value; });
+  const saved = $('saved');
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ inputs, expanded }));
+    saved.style.color = '';
+    saved.textContent = 'Saved in this browser ✔';
+  } catch {
+    saved.style.color = 'var(--bad)';
+    saved.textContent = 'Saving is not possible in this browser.';
+  }
+  setTimeout(() => { saved.textContent = ''; }, 2500);
+});
+
+// ---- render ----
+function render() {
+  const availByTier = {};
+  TIERS.forEach(t => { availByTier[t] = TYPES.map(i => num(`avail${t}_${i}`)); });
+  const rallies = Math.max(1, Math.floor(num('rallies')));
+  const ratio = TYPES.map(i => num('ratio' + i));
+  const min = num('min'), max = num('max');
+
+  const perByTier = {};
+  TIERS.forEach(t => { perByTier[t] = availByTier[t].map(a => Math.floor(a / rallies)); });
+  const per = TYPES.map(i => sum(TIERS.map(t => perByTier[t][i])));
+  const avail = TYPES.map(i => sum(TIERS.map(t => availByTier[t][i])));
+
+  const { send, mode } = calculate(per, ratio, min, max);
+
+  // Per troop type, take from the highest tier first.
+  const sendByTier = {};
+  TIERS.forEach(t => { sendByTier[t] = [0, 0, 0]; });
+  TYPES.forEach(i => {
+    let rest = send[i];
+    for (const t of TIERS) {
+      const take = Math.min(rest, perByTier[t][i]);
+      sendByTier[t][i] = take;
+      rest -= take;
+    }
+  });
+  lastSend = sendByTier;
+
+  const setRow = (prefix, vals) => {
+    TYPES.forEach(i => { $(prefix + i).textContent = fmt(vals[i]); });
+    $(prefix + 'T').textContent = fmt(sum(vals));
+  };
+  TIERS.forEach(t => { $(`avail${t}_T`).textContent = fmt(sum(availByTier[t])); });
+  setRow('per', per);
+  setRow('sendA_', send);
+  setRow('total', send.map(s => s * rallies));
+  setRow('left', avail.map((a, i) => a - send[i] * rallies));
+  $('ratioT').textContent = +sum(ratio).toFixed(2) + ' %';
+
+  // Only list tiers that are needed (T10 if nothing is sent at all).
+  let used = TIERS.filter(t => sum(sendByTier[t]) > 0);
+  if (!used.length) used = [10];
+  TIERS.forEach(t => {
+    const row = $(`sendRow${t}`);
+    row.classList.toggle('hidden', !used.includes(t));
+    row.cells[0].textContent = used.length > 1 ? `What to send (per rally), T${t}` : 'What to send (per rally)';
+    setRow(`send${t}_`, sendByTier[t]);
+  });
+  $('sendRowA').classList.toggle('hidden', used.length < 2);
+
+  const size = sum(send);
+  const info = $('info');
+  info.className = '';
+  if (min > max) { info.className = 'warn'; info.textContent = 'Min rally size is bigger than max rally size.'; }
+  else if (mode === 'short') { info.className = 'warn'; info.textContent = `Not enough troops for the min rally size. Sending everything available per rally (${fmt(size)}).`; }
+  else if (mode === 'fallback') { info.textContent = `The ratio cannot be kept at min rally size. Sending exactly ${fmt(size)} with as many archers as possible.`; }
+  else { info.className = 'ok'; info.textContent = `Rally size ${fmt(size)} follows the ratio.`; }
+}
+
+setExpanded(false);
+load();
+document.querySelectorAll('input').forEach(el => el.addEventListener('input', render));
+render();
+</script>
+</body>
+</html>
