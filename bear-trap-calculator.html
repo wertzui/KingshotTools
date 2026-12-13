@@ -34,6 +34,10 @@
   tr.result td { font-weight:700; color:var(--orange); border-bottom:none; }
   tr.calc td { color:var(--muted); }
   tr.toggle td { padding:2px 10px; }
+  .info { position:relative; display:inline-block; width:16px; height:16px; line-height:14px; margin-left:6px; border:1px solid var(--muted); border-radius:50%; color:var(--muted); font-size:11px; font-weight:700; font-style:normal; text-align:center; cursor:help; vertical-align:middle; }
+  .info:hover, .info:focus { border-color:var(--orange); color:var(--orange); outline:none; }
+  .info::after { content:attr(data-tip); display:none; position:absolute; left:0; top:calc(100% + 6px); z-index:10; width:min(280px, 70vw); padding:8px 10px; background:#0b1317; border:1px solid var(--orange); border-radius:8px; color:var(--text); font-size:13px; font-weight:400; line-height:1.4; text-align:left; white-space:normal; }
+  .info:hover::after, .info:focus::after { display:block; }
   button.link { background:none; border:none; color:var(--orange); cursor:pointer; padding:4px 0; font-size:13px; }
   button.link:hover { text-decoration:underline; }
   .hidden { display:none !important; }
@@ -88,6 +92,7 @@
         <tr><th></th><th>Inf</th><th>Cav</th><th>Arch</th><th>Total</th></tr>
       </thead>
       <tbody id="availBody"></tbody>
+      <tbody id="leadBody"></tbody>
       <tbody>
         <tr class="single"><td>Number of rallies</td><td></td><td></td><td></td>
           <td><input id="rallies" type="number" min="1" step="1" value="4"></td></tr>
@@ -125,7 +130,8 @@
       <summary>How is this calculated?</summary>
       <ul>
         <li>Most players only need the T10 row. Use "Show lower tiers" to also enter T9 to T1.</li>
-        <li>Available troops per rally = available troops / number of rallies (rounded down). Lower tiers are added to the troops of the same type.</li>
+        <li>Leading troops (the troops of a rally you lead yourself) are subtracted from the available troops of the same type and tier first.</li>
+        <li>Available troops per rally = (available - leading troops) / number of rallies (rounded down). Lower tiers are added to the troops of the same type.</li>
         <li>The ratios are percentages. They are normalized, so 5 / 20 / 75 works the same as 1 / 4 / 15.</li>
         <li>First the biggest rally size that fits the ratio exactly (rounded to whole troops) and lies between min and max rally size is chosen. It is limited by the troop type that runs out first.</li>
         <li>If even the min rally size cannot be reached with that ratio, the rally gets exactly the min rally size: as many archers as possible, the rest is filled with infantry and cavalry in their relative ratio to each other.</li>
@@ -195,18 +201,28 @@ function calculate(per, ratio, min, max) {
 // ---- build the tier rows ----
 const rowHtml = (cls, id, cells) => `<tr${cls ? ` class="${cls}"` : ''}${id ? ` id="${id}"` : ''}>${cells.map(c => `<td${c.id ? ` id="${c.id}"` : ''}>${c.html || ''}</td>`).join('')}</tr>`;
 
-const availRows = [];
-TIERS.forEach(t => {
-  const placeholder = t === 10 ? 'Please enter' : 'optional';
-  availRows.push(rowHtml(t === 10 ? '' : 'lower hidden', '', [
-    { html: `Available Troops (T${t})` },
-    ...TYPES.map(i => ({ html: `<input id="avail${t}_${i}" type="number" min="0" step="1" placeholder="${placeholder}">` })),
-    { id: `avail${t}_T` }
-  ]));
-  if (t === 10) availRows.push('<tr class="toggle"><td colspan="5"><button class="link" id="toggle"></button></td></tr>');
-});
-$('availBody').innerHTML = availRows.join('');
-
+// Rows with one input per troop type and tier. T10 is always visible, T9-T1 can be expanded.
+const GROUPS = {
+  avail: { body: 'availBody', caption: 'Available Troops' },
+  lead: {
+    body: 'leadBody', caption: 'Leading troops',
+    info: 'If you are leading a rally, enter your rallying troops here. They are automatically subtracted from the available troops.'
+  }
+};
+for (const [key, g] of Object.entries(GROUPS)) {
+  const rows = [];
+  TIERS.forEach(t => {
+    const placeholder = key === 'avail' && t === 10 ? 'Please enter' : 'optional';
+    const info = g.info && t === 10 ? `<span class="info" tabindex="0" role="note" data-tip="${g.info}" aria-label="${g.info}">i</span>` : '';
+    rows.push(rowHtml(t === 10 ? '' : `lower ${key} hidden`, '', [
+      { html: `${g.caption} (T${t})${info}` },
+      ...TYPES.map(i => ({ html: `<input id="${key}${t}_${i}" type="number" min="0" step="1" placeholder="${placeholder}">` })),
+      { id: `${key}${t}_T` }
+    ]));
+    if (t === 10) rows.push(`<tr class="toggle"><td colspan="5"><button class="link" id="toggle_${key}"></button></td></tr>`);
+  });
+  $(g.body).innerHTML = rows.join('');
+}
 TIERS.forEach(t => {
   $('sendRowA').insertAdjacentHTML('beforebegin', rowHtml('result hidden', `sendRow${t}`, [
     { html: '' },
@@ -222,14 +238,13 @@ document.querySelectorAll('tbody tr').forEach(tr => [...tr.cells].forEach((c, i)
 }));
 
 // ---- lower tiers toggle ----
-let expanded = false;
-function setExpanded(value) {
-  expanded = value;
-  document.querySelectorAll('tr.lower').forEach(tr => tr.classList.toggle('hidden', !expanded));
-  $('toggle').textContent = expanded ? '▾ Hide lower tiers (T1–T9)' : '▸ Show lower tiers (T1–T9)';
+const expanded = { avail: false, lead: false };
+function setExpanded(key, value) {
+  expanded[key] = value;
+  document.querySelectorAll(`tr.lower.${key}`).forEach(tr => tr.classList.toggle('hidden', !value));
+  $(`toggle_${key}`).textContent = value ? '▾ Hide lower tiers (T1–T9)' : '▸ Show lower tiers (T1–T9)';
 }
-$('toggle').addEventListener('click', () => setExpanded(!expanded));
-
+for (const key of Object.keys(GROUPS)) $(`toggle_${key}`).addEventListener('click', () => setExpanded(key, !expanded[key]));
 // ---- copy ----
 let lastSend = {};   // tier -> [inf, cav, arch]
 document.querySelectorAll('button.copy').forEach(btn => btn.addEventListener('click', async () => {
@@ -244,7 +259,7 @@ function load() {
     const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
     if (!data) return;
     for (const [id, value] of Object.entries(data.inputs || {})) if ($(id)) $(id).value = value;
-    if (data.expanded) setExpanded(true);
+    for (const key of Object.keys(GROUPS)) if (data.expanded && data.expanded[key]) setExpanded(key, true);
   } catch { /* ignore broken or unavailable storage */ }
 }
 $('save').addEventListener('click', () => {
@@ -264,7 +279,7 @@ $('save').addEventListener('click', () => {
 
 $('clear').addEventListener('click', () => {
   document.querySelectorAll('input').forEach(el => { el.value = el.defaultValue; });
-  setExpanded(false);
+  for (const key of Object.keys(GROUPS)) setExpanded(key, false);
   const saved = $('saved');
   try {
     localStorage.removeItem(STORAGE_KEY);
@@ -281,15 +296,22 @@ $('clear').addEventListener('click', () => {
 // ---- render ----
 function render() {
   const availByTier = {};
-  TIERS.forEach(t => { availByTier[t] = TYPES.map(i => num(`avail${t}_${i}`)); });
+  const leadByTier = {};
+  TIERS.forEach(t => {
+    availByTier[t] = TYPES.map(i => num(`avail${t}_${i}`));
+    leadByTier[t] = TYPES.map(i => num(`lead${t}_${i}`));
+  });
+  // Troops of the rally you lead are not available for joining.
+  const netByTier = {};
+  TIERS.forEach(t => { netByTier[t] = availByTier[t].map((a, i) => Math.max(0, a - leadByTier[t][i])); });
   const rallies = Math.max(1, Math.floor(num('rallies')));
   const ratio = TYPES.map(i => num('ratio' + i));
   const min = num('min'), max = num('max');
 
   const perByTier = {};
-  TIERS.forEach(t => { perByTier[t] = availByTier[t].map(a => Math.floor(a / rallies)); });
+  TIERS.forEach(t => { perByTier[t] = netByTier[t].map(a => Math.floor(a / rallies)); });
   const per = TYPES.map(i => sum(TIERS.map(t => perByTier[t][i])));
-  const avail = TYPES.map(i => sum(TIERS.map(t => availByTier[t][i])));
+  const avail = TYPES.map(i => sum(TIERS.map(t => netByTier[t][i])));
 
   const { send, mode } = calculate(per, ratio, min, max);
 
@@ -310,7 +332,10 @@ function render() {
     TYPES.forEach(i => { $(prefix + i).textContent = fmt(vals[i]); });
     $(prefix + 'T').textContent = fmt(sum(vals));
   };
-  TIERS.forEach(t => { $(`avail${t}_T`).textContent = fmt(sum(availByTier[t])); });
+  TIERS.forEach(t => {
+    $(`avail${t}_T`).textContent = fmt(sum(availByTier[t]));
+    $(`lead${t}_T`).textContent = fmt(sum(leadByTier[t]));
+  });
   setRow('per', per);
   setRow('sendA_', send);
   setRow('total', send.map(s => s * rallies));
@@ -337,7 +362,7 @@ function render() {
   else { info.className = 'ok'; info.textContent = `Rally size ${fmt(size)} follows the ratio.`; }
 }
 
-setExpanded(false);
+for (const key of Object.keys(GROUPS)) setExpanded(key, false);
 load();
 document.querySelectorAll('input').forEach(el => el.addEventListener('input', render));
 render();
